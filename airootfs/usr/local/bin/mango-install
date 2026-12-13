@@ -76,6 +76,22 @@ Akan memasang sistem baru dengan:\n\
 Disk yang dipilih akan DIHAPUS TOTAL.\n\
 Pastikan backup dulu. Log: $LOG" 18 72 || exit 0
 
+# ---------------------------------------------------------------- network
+# pacstrap butuh internet. Di live ISO NetworkManager sudah di-enable,
+# tapi nyalakan paksa + tunggu DNS resolve sebelum lanjut, biar gagalnya
+# jelas di sini bukan di tengah pacstrap.
+log "Menyiapkan network (NetworkManager)..."
+systemctl start NetworkManager >> "$LOG" 2>&1 || true
+NET_OK=0
+for _ in $(seq 1 30); do
+    if getent hosts archlinux.org >/dev/null 2>&1; then NET_OK=1; break; fi
+    sleep 2
+done
+if [[ $NET_OK -ne 1 ]]; then
+    die "Tidak ada koneksi internet/DNS. Cek adaptor network VM (NAT/Bridged) atau kabel/WiFi, lalu jalankan ulang installer."
+fi
+log "Network OK (DNS ter-resolve)"
+
 # ---------------------------------------------------------------- disk
 mapfile -t RAW_DISKS < <(lsblk -dn -o NAME,SIZE,MODEL 2>/dev/null)
 (( ${#RAW_DISKS[@]} )) || die "Tidak ada disk terdeteksi."
