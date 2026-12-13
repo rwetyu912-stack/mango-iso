@@ -44,6 +44,53 @@ qemu-system-x86_64 -enable-kvm -cpu host -m 4G \
   -drive file=~/out/archiso-mango/archlinux-mango-*.iso,media=cdrom,readonly=on
 ```
 
+## Flash ke USB dengan `dd` (Linux)
+
+> ⚠️ `dd` menimpa seluruh isi device tujuan. Pastikan device yang dipilih
+> adalah USB flashdisk, **bukan** disk sistem lo.
+
+1. Verifikasi checksum ISO dulu (file `.sha512` ada di halaman Release,
+   taruh di folder yang sama dengan ISO):
+
+   ```bash
+   cd ~/Downloads   # sesuaikan dengan lokasi ISO lo
+   sha512sum -c archlinux-mango-2026.12.14-x86_64.iso.sha512
+   ```
+
+2. Colok USB, lalu cari device-nya (perhatikan MODEL + SIZE biar nggak salah):
+
+   ```bash
+   lsblk -o NAME,MODEL,SIZE,TYPE,MOUNTPOINTS
+   ```
+
+3. Unmount semua partisi di USB itu (ganti `sdX` dengan device lo,
+   misal `sdb`):
+
+   ```bash
+   sudo umount /dev/sdX* 2>/dev/null || true
+   ```
+
+4. Tulis ISO ke USB. `bs=4M` itu titik manis buat flashdisk (nggak terlalu
+   kecil kayak default 512B, nggak buang memori kayak `bs=1G`),
+   `oflag=sync` + `conv=fsync` mastiin data kelar ditulis sebelum proses
+   dianggap selesai, dan `status=progress` ngasih progress bar:
+
+   ```bash
+   sudo dd if=~/Downloads/archlinux-mango-2026.12.14-x86_64.iso \
+     of=/dev/sdX bs=4M status=progress oflag=sync conv=fsync
+   ```
+
+5. Setelah `dd` selesai, jalankan `sync` lalu cabut USB-nya dengan aman:
+
+   ```bash
+   sync
+   ```
+
+Tips: kalau mau lebih yakin nggak salah device, cek ulang pakai
+`lsblk` sebelum langkah 4. Device USB bisa juga muncul sebagai
+`/dev/nvme0n1` kalau pakai enclosure NVMe — yang penting `of=` menunjuk
+ke **seluruh disk** (`sdX`), bukan partisi (`sdX1`).
+
 ## Instalasi
 
 Boot ISO → login `root` (auto-login) → jalankan:
