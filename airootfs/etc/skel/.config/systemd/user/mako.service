@@ -1,0 +1,11 @@
+[Unit]
+Description=Mako notification daemon
+PartOf=mango-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/mako
+Restart=on-failure
+
+[Install]
+WantedBy=mango-session.target

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Power menu sederhana pakai fuzzel --dmenu.
+set -euo pipefail
+
+choice=$(printf 'Lock\nSuspend\nReboot\nShutdown\n' | fuzzel --dmenu --prompt 'Power: ' 2>/dev/null) || exit 0
+
+case "$choice" in
+    Lock)     swaylock -f ;;
+    Suspend)  systemctl suspend ;;
+    Reboot)   systemctl reboot ;;
+    Shutdown) systemctl poweroff ;;
+esac

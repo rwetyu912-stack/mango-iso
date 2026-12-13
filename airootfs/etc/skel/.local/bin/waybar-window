@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Tampilkan app_id window yang di-focus, atau kosong kalau tidak ada.
+
+info=$(mmsg get focusing-client 2>/dev/null)
+
+if [[ -z "$info" || "$info" == "null" ]]; then
+    printf '\n'
+    exit 0
+fi
+
+appid=$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("appid",""))' <<< "$info")
+
+if [[ -n "$appid" ]]; then
+    printf '%s\n' "$appid"
+else
+    printf '\n'
+fi

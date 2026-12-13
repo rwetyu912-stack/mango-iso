@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Toggle rekam layar pakai wf-recorder.
+set -u
+
+PIDFILE="${XDG_RUNTIME_DIR:-/run/user/1000}/wf-rec-toggle"
+OUTDIR="$HOME/Videos/Recordings"
+
+note() {
+    notify-send "$1" "$2" >/dev/null 2>&1
+}
+mkdir -p "$OUTDIR"
+
+if [[ -f "$PIDFILE" ]] && { read -r pid && read -r out; } < "$PIDFILE" && kill -0 "$pid" 2>/dev/null; then
+    kill -INT "$pid" 2>/dev/null
+    for _ in {1..40}; do
+        kill -0 "$pid" 2>/dev/null || break
+        sleep 0.25
+    done
+    rm -f "$PIDFILE"
+    note "Rekam selesai" "${out##*/}" "$out"
+else
+    rm -f "$PIDFILE"
+    out="$OUTDIR/rec-$(date +'%Y-%m-%d_%H-%M-%S').mp4"
+    setsid nohup wf-recorder -f "$out" --audio --audio-backend=pipewire \
+        >/tmp/wf-recorder.log 2>&1 </dev/null &
+    printf '%s\n%s\n' "$!" "$out" > "$PIDFILE"
+    note "Rekam mulai" "${out##*/}" "$out"
+fi

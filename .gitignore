@@ -1,0 +1,15 @@
+# Hasil build (upload via GitHub Release, bukan commit)
+*.iso
+*.iso.sha256
+*.iso.sha512
+out/
+work/
+
+# Sisa build
+archiso-build/
+*.log
+
+# System/editor
+.DS_Store
+*~
+*.swp

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Tampilkan isi clipboard saat ini lewat notifikasi mako.
+text=$(wl-paste 2>/dev/null | head -c 300)
+notify-send "Clipboard" "${text:-<kosong>}" >/dev/null 2>&1

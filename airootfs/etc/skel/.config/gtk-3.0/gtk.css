@@ -1,0 +1,93 @@
+@import url("orange-colors.css");
+
+/* Mapping palet orange.png ke widget GTK3 (Thunar, dll) */
+window,
+.background,
+dialog {
+  background-color: @window_bg_color;
+  color: @window_fg_color;
+}
+
+.view,
+iconview,
+textview text,
+treeview.view {
+  background-color: @view_bg_color;
+  color: @view_fg_color;
+}
+
+.sidebar,
+.sidebar .view,
+.thunar .shortcuts-pane,
+.thunar treeview.view.sidebar {
+  background-color: @sidebar_bg_color;
+  color: @sidebar_fg_color;
+}
+
+menubar,
+toolbar,
+headerbar,
+.titlebar,
+.thunar toolbar,
+.thunar .location-bar {
+  background-color: @headerbar_bg_color;
+  color: @headerbar_fg_color;
+  border-color: alpha(@window_fg_color, 0.12);
+}
+
+entry,
+spinbutton {
+  background-color: @card_bg_color;
+  color: @view_fg_color;
+  border-color: alpha(@window_fg_color, 0.18);
+}
+
+entry:focus,
+spinbutton:focus {
+  border-color: @accent_bg_color;
+}
+
+button {
+  background-color: @card_bg_color;
+  color: @card_fg_color;
+  border-color: alpha(@window_fg_color, 0.14);
+}
+
+button:hover {
+  background-color: alpha(@accent_bg_color, 0.22);
+}
+
+menu,
+popover,
+.popup {
+  background-color: @popover_bg_color;
+  color: @popover_fg_color;
+}
+
+menuitem:hover,
+modelbutton:hover {
+  background-color: @accent_bg_color;
+  color: @accent_fg_color;
+}
+
+selection,
+*:selected,
+treeview.view:selected,
+iconview:selected,
+.view:selected {
+  background-color: @accent_bg_color;
+  color: @accent_fg_color;
+}
+
+scrollbar slider {
+  background-color: alpha(@window_fg_color, 0.28);
+}
+
+scrollbar slider:hover {
+  background-color: @accent_bg_color;
+}
+
+statusbar {
+  background-color: @window_bg_color;
+  color: alpha(@window_fg_color, 0.8);
+}

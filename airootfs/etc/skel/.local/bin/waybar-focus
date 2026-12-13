@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Tampilkan app_id + program yang sedang dijalankan di window yang di-focus.
+info=$(mmsg get focusing-client 2>/dev/null)
+[[ -z "$info" ]] && { printf '?\n'; exit 0; }
+
+appid=$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("appid","?"))' <<< "$info")
+pid=$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("pid",""))' <<< "$info")
+
+cmdof() {
+    local c
+    c=$(tr '\0' '\n' < "/proc/$1/cmdline" 2>/dev/null | head -1)
+    basename "${c:-?}"
+}
+
+cmd=""
+if [[ -n "$pid" ]]; then
+    for child in $(pgrep -P "$pid" 2>/dev/null | head -3); do
+        c=$(cmdof "$child")
+        case "$c" in
+            fish|bash|zsh|sh|dash|nu)
+                grand=$(pgrep -P "$child" 2>/dev/null | head -1)
+                [[ -n "$grand" ]] && c=$(cmdof "$grand")
+                ;;
+        esac
+        [[ "$c" != "$appid" ]] && { cmd="$c"; break; }
+    done
+fi
+
+if [[ -n "$cmd" ]]; then
+    printf '%s: %s\n' "$appid" "$cmd"
+else
+    printf '%s\n' "$appid"
+fi

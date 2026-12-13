@@ -1,0 +1,100 @@
+# Base system
+base
+base-devel
+linux
+linux-firmware
+intel-ucode
+amd-ucode
+efibootmgr
+mkinitcpio
+sudo
+networkmanager
+polkit
+openssh
+libnewt
+# libnewt = whiptail, dipakai mango-install
+# arch-install-scripts = pacstrap, genfstab, arch-chroot
+# dosfstools = mkfs.fat untuk partisi EFI
+arch-install-scripts
+dosfstools
+# archinstall tidak dipakai: mango-install sudah cukup
+
+# Wayland compositor + desktop
+mangowm
+waybar
+mako
+swaybg
+swayidle
+swaylock
+swayimg
+grim
+slurp
+wl-clipboard
+wf-recorder
+xdg-desktop-portal-wlr
+xdg-desktop-portal-gtk
+xorg-xwayland
+
+# Terminal & shell
+foot
+fish
+fastfetch
+
+# Launcher & utils
+fuzzel
+rofimoji
+bemenu
+
+# File manager & tools
+thunar
+thunar-archive-plugin
+gvfs
+xarchiver
+zathura
+
+# Audio
+pipewire
+pipewire-alsa
+pipewire-jack
+pipewire-pulse
+wireplumber
+libpulse
+gst-plugin-pipewire
+
+# Grafis — khusus AMD Oland XT (amdgpu)
+mesa
+vulkan-radeon
+xf86-video-amdgpu
+
+# Fonts & icons
+gtk3
+noto-fonts-emoji
+ttf-jetbrains-mono-nerd
+papirus-icon-theme
+# papirus-folders (AUR - dipasang mango-install)
+
+# Browser & apps
+librewolf
+flatpak
+mpv
+imagemagick
+
+# System utils
+htop
+jq
+wget
+7zip
+power-profiles-daemon
+bluez
+bluez-utils
+xdg-utils
+zram-generator
+
+# Dev minimal (git dipakai buat AUR)
+git
+micro
+
+# AUR (dipasang mango-install, JANGAN masuk sini):
+# paru-bin, papirus-folders
+# Tidak dipasang: sddm/greetd (auto-login tty1), DMS/dux, gimp, nvidia,
+# driver Intel/Nouveau, npm/python-pip, ufw, smartmontools, cups

@@ -1,0 +1,11 @@
+[Unit]
+Description=Waybar for MangoWC
+PartOf=mango-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/waybar
+Restart=on-failure
+
+[Install]
+WantedBy=mango-session.target

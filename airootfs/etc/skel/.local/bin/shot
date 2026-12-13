@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Screenshot via grim (+ slurp), notifikasi lewat mako.
+# mode: (kosong|full|all) = semua output, window = jendela aktif, select = area
+set -u
+
+mode="${1:-}"
+dir="$HOME/Pictures/Screenshots"
+mkdir -p "$dir"
+out="$dir/screenshot_$(date +'%Y-%m-%d_%H-%M-%S').png"
+
+case "$mode" in
+    window)
+        grim -g "$(slurp -w)" "$out"
+        ;;
+    select|area)
+        grim -g "$(slurp)" "$out"
+        ;;
+    *)
+        grim "$out"
+        ;;
+esac
+
+if [[ -f "$out" ]]; then
+    # Auto-copy gambar ke clipboard — tinggal Ctrl+V.
+    if command -v wl-copy >/dev/null 2>&1; then
+        # wl-copy bikin buffer di $TMPDIR. /tmp itu tmpfs 4G dan bisa penuh
+        # (misal sisa build ISO) -> clipboard gagal diam-diam.
+        # Pakai /var/tmp (disk) supaya selalu ada ruang.
+        if TMPDIR=/var/tmp wl-copy -t image/png < "$out" 2>/dev/null; then
+            notify-send "Screenshot" "Tersimpan + masuk clipboard: $out" >/dev/null 2>&1
+        else
+            notify-send "Screenshot" "Tersimpan, tapi clipboard GAGAL (cek /tmp?)" >/dev/null 2>&1
+        fi
+    else
+        notify-send "Screenshot" "$out" >/dev/null 2>&1
+    fi
+    printf '%s\n' "$out"
+else
+    notify-send "Screenshot gagal" "grim tidak tersedia?" >/dev/null 2>&1
+    exit 1
+fi

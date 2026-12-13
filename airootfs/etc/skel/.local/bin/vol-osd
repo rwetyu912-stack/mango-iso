@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Volume OSD — atur volume + notifikasi bar halus (tanpa animasi).
+set -u
+
+SINK="@DEFAULT_AUDIO_SINK@"
+action="${1:-status}"
+
+case "$action" in
+    up)     wpctl set-volume "$SINK" 5%+ >/dev/null 2>&1 ;;
+    down)   wpctl set-volume "$SINK" 5%- >/dev/null 2>&1 ;;
+    mute)   wpctl set-mute "$SINK" toggle >/dev/null 2>&1 ;;
+    status) ;;
+    *)      echo "usage: vol-osd {up|down|mute|status}" >&2; exit 1 ;;
+esac
+
+# Clamp ke 100%
+if [[ "$action" == "up" ]]; then
+    now=$(wpctl get-volume "$SINK" 2>/dev/null | awk '{print int($2 * 100)}')
+    if [[ "$now" -gt 100 ]]; then
+        wpctl set-volume "$SINK" 100% >/dev/null 2>&1
+    fi
+fi
+
+raw=$(wpctl get-volume "$SINK" 2>/dev/null)
+pct=$(awk '{print int($2 * 100)}' <<< "$raw")
+muted=$(grep -qi 'MUTED' <<< "$raw" && echo 1 || echo 0)
+
+if (( muted )); then
+    notify-send -a volume -h 'string:x-canonical-private-synchronous:volume' \
+        '󰥸 Volume' 'Muted' >/dev/null 2>&1
+    exit 0
+fi
+
+# Bar halus: 10 karakter x 8 level (▁▂▃▄▅▆▇█)
+local_levels=('' '▁' '▂' '▃' '▄' '▅' '▆' '▇' '█')
+units=$(( pct * 8 / 10 ))
+bar=""
+for (( i = 0; i < 10; i++ )); do
+    lv=$(( units - i * 8 ))
+    (( lv < 0 )) && lv=0
+    (( lv > 8 )) && lv=8
+    bar+="${local_levels[$lv]}"
+done
+
+notify-send -a volume -h 'string:x-canonical-private-synchronous:volume' \
+    '󰕾 Volume' "$bar $pct%" >/dev/null 2>&1

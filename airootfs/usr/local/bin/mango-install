@@ -1,0 +1,261 @@
+#!/usr/bin/env bash
+# mango-install — TUI installer OOTB: Arch + MangoWC + Waybar (flat orange)
+# Dijalankan dari live ISO sebagai root.
+# Log: /tmp/mango-install.log
+
+set -u -o pipefail
+set -E
+
+LOG=/tmp/mango-install.log
+PKG_LIST=/usr/local/share/mango-install/packages
+TMPDIR_INSTALL=/tmp/mango-install-work
+: > "$LOG"
+mkdir -p "$TMPDIR_INSTALL"
+
+log() { echo "[$(date '+%H:%M:%S')] $*" >> "$LOG"; }
+
+# Salin log ke /mnt/root supaya tetap ada setelah reboot
+save_log() {
+    mkdir -p /mnt/root 2>/dev/null || true
+    cp "$LOG" /mnt/root/mango-install.log 2>/dev/null || true
+}
+
+log_tail() { tail -n 25 "$LOG" 2>/dev/null | tr -d '\r'; }
+
+die() {
+    log "FATAL: $*"
+    save_log
+    whiptail --title "mango-install — GAGAL" --msgbox \
+      "ERROR: $*\n\n--- log (25 baris terakhir) ---\n$(log_tail)\n\nLog: $LOG\nSalinan: /mnt/root/mango-install.log" \
+      24 80 2>/dev/null || true
+    exit 1
+}
+
+on_err() {
+    local code=$? line=${BASH_LINENO[0]:-?}
+    log "ERROR tak tertangkap: exit=$code baris=$line"
+    save_log
+    whiptail --title "mango-install — GAGAL" --msgbox \
+      "Error tak terduga di baris $line (exit $code).\n\n--- log ---\n$(log_tail)\n\nLog: $LOG\nSalinan: /mnt/root/mango-install.log" \
+      24 80 2>/dev/null || true
+    exit "$code"
+}
+
+cleanup() { rm -rf "$TMPDIR_INSTALL"; }
+trap cleanup EXIT
+trap on_err ERR
+
+# whiptail helper (swap stdout/stderr supaya hasil bisa ditangkap)
+ask() { whiptail --title "mango-install" "$@" 3>&1 1>&2 2>&3; }
+
+info() {
+    whiptail --title "mango-install" --infobox "$1" 8 70
+    sleep "${2:-1}"
+}
+
+if [[ $EUID -ne 0 ]]; then
+    echo "Jalankan sebagai root: sudo mango-install" >&2
+    exit 1
+fi
+
+for c in whiptail lsblk sfdisk wipefs mkfs.fat mkfs.ext4 mkswap swapon mount \
+         pacstrap genfstab arch-chroot bootctl blkid mkinitcpio runuser; do
+    command -v "$c" >/dev/null 2>&1 || \
+        die "Perintah '$c' tidak ada (butuh libnewt/util-linux/dosfstools/e2fsprogs/mkinitcpio/systemd)."
+done
+
+# ---------------------------------------------------------------- intro
+whiptail --title "mango-install" --msgbox \
+"mango-install — Arch Linux + MangoWC OOTB\n\
+\n\
+Akan memasang sistem baru dengan:\n\
+  • MangoWC + Waybar + Mako (tema flat orange)\n\
+  • wallpaper orange.png, script, dotfiles\n\
+  • auto-login tty1 → MangoWC langsung jalan\n\
+\n\
+Disk yang dipilih akan DIHAPUS TOTAL.\n\
+Pastikan backup dulu. Log: $LOG" 18 72 || exit 0
+
+# ---------------------------------------------------------------- disk
+mapfile -t RAW_DISKS < <(lsblk -dn -o NAME,SIZE,MODEL 2>/dev/null)
+(( ${#RAW_DISKS[@]} )) || die "Tidak ada disk terdeteksi."
+
+menu_items=()
+for line in "${RAW_DISKS[@]}"; do
+    read -r name size model <<< "$line"
+    menu_items+=("/dev/$name" "${size}  ${model:-disk}")
+done
+
+DISK=$(ask --menu "Pilih disk target" 18 72 8 "${menu_items[@]}") || exit 0
+[[ -b "$DISK" ]] || die "$DISK bukan block device."
+
+# partisi: nvme/mmc/loop pakai 'p'
+if [[ "$DISK" =~ [0-9]$ ]]; then P="${DISK}p"; else P="$DISK"; fi
+
+whiptail --title "KONFIRMASI" --defaultno --yesno \
+"PERINGATAN!\n\nSemua data di $DISK AKAN DIHAPUS.\nPartisi EFI 1G + swap + root ext4 akan dibuat.\n\nLanjutkan?" 12 72 || exit 0
+
+# ---------------------------------------------------------------- input
+HOSTNAME=$(ask --inputbox "Hostname" 8 60 "malas") || exit 0
+USERNAME=$(ask --inputbox "Username (juga nama folder home)" 8 60 "topi") || exit 0
+TZ=$(ask --inputbox "Timezone" 8 60 "Asia/Jakarta") || exit 0
+
+PASS1=$(whiptail --title "mango-install" --passwordbox "Password untuk root & $USERNAME" 9 60 3>&1 1>&2 2>&3) || exit 0
+PASS2=$(whiptail --title "mango-install" --passwordbox "Ulangi password" 9 60 3>&1 1>&2 2>&3) || exit 0
+[[ "$PASS1" == "$PASS2" ]] || die "Password tidak sama."
+[[ -n "$PASS1" ]] || die "Password tidak boleh kosong."
+
+SWAP=$(ask --menu "Ukuran swap" 12 60 5 \
+    "8G" "8G (default)" "4G" "4G" "16G" "16G" "none" "Tanpa swap") || exit 0
+
+AUTOLOGIN=no
+if whiptail --title "mango-install" --yesno \
+"Auto-login tty1 + auto-start MangoWC?\n\nBuat pengalaman OOTB: nyala → langsung masuk desktop.\nKalau mau password login, pilih No." 12 70; then
+    AUTOLOGIN=yes
+fi
+
+whiptail --title "Ringkasan" --yesno \
+"Disk      : $DISK\nHostname  : $HOSTNAME\nUser      : $USERNAME\nTimezone  : $TZ\nSwap      : $SWAP\nAuto-login: $AUTOLOGIN\n\nPasang sekarang?" 14 70 || exit 0
+
+# ---------------------------------------------------------------- steps
+log "Disk=$DISK Hostname=$HOSTNAME User=$USERNAME TZ=$TZ Swap=$SWAP Autologin=$AUTOLOGIN"
+
+info "Menyiapkan disk... (1/8)" 1
+log "Unmount /mnt & hapus partisi lama"
+umount -R /mnt 2>/dev/null || true
+swapoff -a 2>/dev/null || true
+wipefs -a "$DISK" >> "$LOG" 2>&1 || true
+
+if [[ "$SWAP" == "none" ]]; then
+    sfdisk --wipe always --wipe-partitions always "$DISK" >> "$LOG" 2>&1 <<EOF || die "sfdisk gagal (cek $LOG)"
+label: gpt
+,1G,U,*
+,,L
+EOF
+    EFI="${P}1"; ROOT="${P}2"
+else
+    sfdisk --wipe always --wipe-partitions always "$DISK" >> "$LOG" 2>&1 <<EOF || die "sfdisk gagal (cek $LOG)"
+label: gpt
+,1G,U,*
+,${SWAP},S
+,,L
+EOF
+    EFI="${P}1"; SW="${P}2"; ROOT="${P}3"
+fi
+udevadm settle
+sleep 2
+
+info "Format partisi... (2/8)" 1
+log "mkfs EFI=$EFI ROOT=$ROOT SWAP=${SW:-none}"
+mkfs.fat -F32 -n MANGOEFI "$EFI" >> "$LOG" 2>&1 || die "mkfs.fat gagal"
+[[ "$SWAP" != "none" ]] && mkswap -L MANGOSWAP "$SW" >> "$LOG" 2>&1 || true
+mkfs.ext4 -F -L MANGOROOT "$ROOT" >> "$LOG" 2>&1 || die "mkfs.ext4 gagal"
+
+info "Mount target... (3/8)" 1
+mount "$ROOT" /mnt || die "mount root gagal"
+mkdir -p /mnt/boot
+mount "$EFI" /mnt/boot || die "mount EFI gagal"
+[[ "$SWAP" != "none" ]] && swapon "$SW" >> "$LOG" 2>&1 || true
+
+info "Install paket base + desktop... (4/8) — bisa lama" 1
+[[ -r "$PKG_LIST" ]] || die "$PKG_LIST tidak ada"
+mapfile -t PKGS < <(grep -vE '^\s*(#|$)' "$PKG_LIST")
+log "pacstrap: ${PKGS[*]}"
+pacstrap -K /mnt "${PKGS[@]}" >> "$LOG" 2>&1 || die "pacstrap gagal (cek $LOG)"
+
+info "Buat fstab & salin dotfiles... (5/8)" 1
+genfstab -U /mnt >> /mnt/etc/fstab
+cp -a /etc/skel/. /mnt/etc/skel/
+log "skel disalin dari live ISO"
+
+info "Konfigurasi sistem... (6/8)" 1
+arch-chroot /mnt /bin/bash >> "$LOG" 2>&1 <<CHROOT || die "konfigurasi chroot gagal (cek $LOG)"
+set -e
+ln -sf /usr/share/zoneinfo/${TZ} /etc/localtime
+hwclock --systohc || true
+sed -i 's/^#\(en_US.UTF-8 UTF-8\)/\1/' /etc/locale.gen
+locale-gen
+echo 'LANG=en_US.UTF-8' > /etc/locale.conf
+echo 'KEYMAP=us' > /etc/vconsole.conf
+echo '${HOSTNAME}' > /etc/hostname
+printf '127.0.0.1 localhost\n::1 localhost\n127.0.1.1 %s.localdomain %s\n' '${HOSTNAME}' '${HOSTNAME}' > /etc/hosts
+
+echo 'root:${PASS1}' | chpasswd
+useradd -m -G wheel,video,audio,storage,network,lp,scanner,power,input -s /bin/fish '${USERNAME}'
+echo '${USERNAME}:${PASS1}' | chpasswd
+sed -i 's/^# %wheel ALL=(ALL:ALL) ALL/%wheel ALL=(ALL:ALL) ALL/' /etc/sudoers
+
+# samakan path hardcoded /home/topi → user pilihan
+grep -rl '/home/topi' /home/'${USERNAME}' 2>/dev/null | xargs -r sed -i 's|/home/topi|/home/${USERNAME}|g'
+
+if [[ '${AUTOLOGIN}' == 'yes' ]]; then
+    mkdir -p /etc/systemd/system/getty@tty1.service.d
+    cat > /etc/systemd/system/getty@tty1.service.d/autologin.conf <<EOF2
+[Service]
+ExecStart=
+ExecStart=-/sbin/agetty --autologin ${USERNAME} --noclear %I \$TERM
+EOF2
+    mkdir -p /home/${USERNAME}/.config/fish
+    cat >> /home/${USERNAME}/.config/fish/config.fish <<EOF2
+
+# Auto-start MangoWC di tty1 (dipasang mango-install)
+if status is-interactive; and test (tty) = /dev/tty1
+    exec mango
+end
+EOF2
+    chown -R ${USERNAME}:${USERNAME} /home/${USERNAME}
+fi
+
+systemctl enable NetworkManager bluetooth
+mkinitcpio -P >/dev/null
+CHROOT
+
+info "Pasang bootloader... (7/8)" 1
+arch-chroot /mnt /bin/bash >> "$LOG" 2>&1 <<CHROOT || die "bootloader gagal (cek $LOG)"
+set -e
+bootctl --esp-path=/boot install >/dev/null
+mkdir -p /boot/loader/entries
+cat > /boot/loader/loader.conf <<EOF2
+default mango.conf
+timeout 3
+console-mode max
+editor no
+EOF2
+ROOT_UUID=$(blkid -s UUID -o value ${ROOT})
+cat > /boot/loader/entries/mango.conf <<EOF2
+title   Arch Linux (MangoWC)
+linux   /vmlinuz-linux
+initrd  /initramfs-linux.img
+options root=UUID=\${ROOT_UUID} rw quiet
+EOF2
+CHROOT
+
+info "Pasang AUR (paru, papirus-folders)... (8/8)" 1
+arch-chroot /mnt /bin/bash <<CHROOT2 >> "$LOG" 2>&1 || log "WARNING: sebagian AUR gagal (aman, bisa dipasang nanti)"
+set -u
+echo '${USERNAME} ALL=(ALL:ALL) NOPASSWD: ALL' > /etc/sudoers.d/99-mango-install
+chmod 440 /etc/sudoers.d/99-mango-install
+
+runuser -u '${USERNAME}' -- bash -c \
+  'cd /tmp && git clone --depth 1 https://aur.archlinux.org/paru-bin.git && cd paru-bin && makepkg -s --noconfirm' || true
+pacman -U --noconfirm /tmp/paru-bin/paru-bin-*.pkg.tar.zst || true
+
+runuser -u '${USERNAME}' -- bash -c \
+  'cd /tmp && git clone --depth 1 https://aur.archlinux.org/papirus-folders.git && cd papirus-folders && makepkg -s --noconfirm' || true
+pacman -U --noconfirm /tmp/papirus-folders/*.pkg.tar.zst || true
+
+papirus-folders -C orange --theme Papirus-Dark >/dev/null 2>&1 || true
+rm -f /etc/sudoers.d/99-mango-install
+rm -rf /tmp/paru-bin /tmp/papirus-folders
+CHROOT2
+
+save_log
+sync
+
+if whiptail --title "Selesai" --yesno \
+"Install selesai!\n\nRoot: /mnt (belum di-unmount)\nLog : $LOG\n\nReboot sekarang?" 12 70; then
+    umount -R /mnt 2>/dev/null || true
+    reboot
+fi
+
+exit 0

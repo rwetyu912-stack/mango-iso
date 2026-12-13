@@ -1,0 +1,11 @@
+[Unit]
+Description=Wallpaper (swaybg) for MangoWC
+PartOf=mango-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/swaybg -i %h/wallpaper/orange.png -m fill
+Restart=on-failure
+
+[Install]
+WantedBy=mango-session.target

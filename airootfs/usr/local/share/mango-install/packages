@@ -1,0 +1,88 @@
+# Paket sistem hasil install (dipakai pacstrap oleh mango-install)
+# Dioptimalkan untuk: AMD Oland XT (amdgpu) + Intel Xeon E3-1230 v2
+
+# Base
+base
+base-devel
+linux
+linux-firmware
+intel-ucode
+amd-ucode
+efibootmgr
+mkinitcpio
+sudo
+networkmanager
+polkit
+openssh
+git
+micro
+dosfstools
+
+# Desktop Wayland
+mangowm
+waybar
+mako
+swaybg
+swayidle
+swaylock
+swayimg
+grim
+slurp
+wl-clipboard
+wf-recorder
+xdg-desktop-portal-wlr
+xdg-desktop-portal-gtk
+xorg-xwayland
+
+# Terminal, shell, launcher
+foot
+fish
+fastfetch
+fuzzel
+rofimoji
+bemenu
+
+# File manager & tools
+thunar
+thunar-archive-plugin
+gvfs
+xarchiver
+zathura
+
+# Tema
+gtk3
+noto-fonts-emoji
+ttf-jetbrains-mono-nerd
+papirus-icon-theme
+# papirus-folders -> AUR (dipasang mango-install)
+
+# Audio
+pipewire
+pipewire-alsa
+pipewire-jack
+pipewire-pulse
+wireplumber
+libpulse
+gst-plugin-pipewire
+
+# Grafis AMD saja (Oland XT)
+mesa
+vulkan-radeon
+xf86-video-amdgpu
+
+# Aplikasi
+librewolf
+flatpak
+mpv
+imagemagick
+
+# Utilitas
+htop
+jq
+wget
+7zip
+power-profiles-daemon
+bluez
+bluez-utils
+xdg-utils
+zram-generator

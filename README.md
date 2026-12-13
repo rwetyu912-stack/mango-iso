@@ -1,0 +1,82 @@
+# MangoWC Arch ISO
+
+Arch Linux live ISO dengan **TUI installer** (`mango-install`) yang otomatis
+memasang MangoWC + Waybar + tema flat orange. Tanpa ricing manual.
+
+## Struktur
+
+```
+archiso-mango/
+├── airootfs/
+│   ├── etc/
+│   │   ├── motd                  # hint: sudo mango-install
+│   │   ├── pacman.conf
+│   │   ├── pacman.d/mirrorlist
+│   │   └── skel/                 # dotfiles user baru
+│   │       ├── .config/{waybar,mango,foot,fuzzel,mako,gtk-3.0,gtk-4.0,fish,systemd/user}
+│   │       ├── .local/bin/       # shot, papirus-orange, powermenu, dll.
+│   │       ├── .local/share/applications/  # launcher disembunyikan
+│   │       └── wallpaper/orange.png
+│   └── usr/local/
+│       ├── bin/mango-install     # ← TUI installer
+│       └── share/mango-install/packages  # daftar paket sistem
+├── packages.x86_64               # paket untuk ISO (termasuk libnewt)
+├── pacman.conf
+├── profiledef.sh
+├── build.sh
+└── wallpaper/orange.png
+```
+
+## Build ISO
+
+```bash
+sudo pacman -S archiso
+cd ~/archiso-mango
+sudo ./build.sh
+# → ~/out/archiso-mango/archlinux-mango-YYYY.MM.DD-x86_64.iso
+```
+
+## Test di VM
+
+```bash
+qemu-system-x86_64 -enable-kvm -cpu host -m 4G \
+  -bios /usr/share/edk2/x64/OVMF_CODE.fd \
+  -drive file=~/out/archiso-mango/archlinux-mango-*.iso,media=cdrom,readonly=on
+```
+
+## Instalasi
+
+Boot ISO → login `root` (auto-login) → jalankan:
+
+```bash
+sudo mango-install
+```
+
+`mango-install` (whiptail, penuh TUI) akan:
+
+1. Pilih disk + konfirmasi hapus total
+2. Input hostname / username / timezone / password / swap
+3. Partisi GPT: EFI 1G + swap + root ext4
+4. `pacstrap` paket dari `usr/local/share/mango-install/packages`
+5. Salin dotfiles dari `/etc/skel` (path otomatis disesuaikan dengan username)
+6. Setup locale, user, sudo, NetworkManager, Bluetooth
+7. Pasang systemd-boot
+8. Pasang AUR `paru-bin` + `papirus-folders`
+9. Opsi auto-login tty1 → `mango` langsung jalan
+
+Log instalasi: `/tmp/mango-install.log`.
+
+## Paket (dioptimalkan untuk mesin ini)
+
+- GPU: **AMD Oland XT** → `mesa`, `vulkan-radeon`, `xf86-video-amdgpu`
+- CPU: **Xeon E3-1230 v2** → `intel-ucode`, `amd-ucode`
+- Tidak dipasang: driver Intel/Nouveau, SDDM/greetd, DMS/dux, GIMP,
+  npm/python-pip, ufw, smartmontools, cups, playbook AUR berat
+  (pcsx2, matugen, quickshell, dll. — pasang manual kalau mau)
+
+## Customize
+
+- `packages.x86_64` — paket di ISO
+- `airootfs/usr/local/share/mango-install/packages` — paket hasil install
+- `airootfs/usr/local/bin/mango-install` — alur installer
+- `airootfs/etc/skel/` — dotfiles, script, wallpaper
