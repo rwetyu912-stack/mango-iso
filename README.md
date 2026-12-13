@@ -74,6 +74,22 @@ Log instalasi: `/tmp/mango-install.log`.
   npm/python-pip, ufw, smartmontools, cups, playbook AUR berat
   (pcsx2, matugen, quickshell, dll. — pasang manual kalau mau)
 
+### Kenapa ISO lebih ringan (<2 GiB)
+
+Asset GitHub Release maksimal **2 GiB per file**. Supaya ISO bisa di-upload
+utuh, beberapa paket sengaja **tidak masuk ISO** tapi tetap dipasang oleh
+`mango-install` di sistem hasil install:
+
+- `base-devel` (gcc/binutils ~300 MiB) — masih dipakai `makepkg` di target
+- `librewolf`, `mpv`, `flatpak`, `imagemagick`, `zathura`, `xarchiver`,
+  `gvfs`, `thunar-archive-plugin`
+- `linux-firmware` meta → diganti `linux-firmware-amdgpu`, `-other`,
+  `-realtek` saja
+- `ttf-jetbrains-mono-nerd` (~232 MiB) → `ttf-hack-nerd` (~32 MiB)
+
+Jadi live ISO fokus ke installer + desktop ringan; aplikasi lengkapnya
+masuk setelah install.
+
 ## Customize
 
 - `packages.x86_64` — paket di ISO

@@ -1,8 +1,13 @@
 # Base system
+# base-devel sengaja tidak masuk ISO: gcc/binutils ~300 MiB.
+# Tetap dipasang mango-install di target (dibutuhkan makepkg AUR).
 base
-base-devel
 linux
-linux-firmware
+# Meta linux-firmware menarik SEMUA firmware (~500 MiB). Di ISO cuma
+# yang relevan; sisanya dipasang mango-install di target.
+linux-firmware-amdgpu
+linux-firmware-other
+linux-firmware-realtek
 intel-ucode
 amd-ucode
 efibootmgr
@@ -47,10 +52,7 @@ bemenu
 
 # File manager & tools
 thunar
-thunar-archive-plugin
-gvfs
-xarchiver
-zathura
+# archive plugin, gvfs, xarchiver, zathura -> dipasang mango-install
 
 # Audio
 pipewire
@@ -69,15 +71,13 @@ xf86-video-amdgpu
 # Fonts & icons
 gtk3
 noto-fonts-emoji
-ttf-jetbrains-mono-nerd
+# Hack Nerd ~32 MiB vs JetBrainsMono Nerd ~232 MiB
+ttf-hack-nerd
 papirus-icon-theme
 # papirus-folders (AUR - dipasang mango-install)
 
-# Browser & apps
-librewolf
-flatpak
-mpv
-imagemagick
+# Browser & apps berat sengaja tidak di ISO (librewolf/mpv/flatpak/
+# imagemagick). mango-install memasangnya di sistem hasil install.
 
 # System utils
 htop

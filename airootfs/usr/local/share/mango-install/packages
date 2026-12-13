@@ -52,7 +52,7 @@ zathura
 # Tema
 gtk3
 noto-fonts-emoji
-ttf-jetbrains-mono-nerd
+ttf-hack-nerd
 papirus-icon-theme
 # papirus-folders -> AUR (dipasang mango-install)
 
