@@ -124,6 +124,13 @@ if [[ $NET_OK -ne 1 ]]; then
 fi
 log "Network OK (DNS ter-resolve)"
 
+# Keyring pacman di live ISO harus ada & writable sebelum pacstrap.
+# Tanpa ini pacstrap gagal: "error: keyring is not writable".
+log "Inisialisasi pacman keyring..."
+pacman-key --init >> "$LOG" 2>&1 || true
+pacman-key --populate archlinux >> "$LOG" 2>&1 || true
+chmod -R a+rwX /etc/pacman.d/gnupg 2>/dev/null || true
+
 # ---------------------------------------------------------------- disk
 mapfile -t RAW_DISKS < <(lsblk -dn -o NAME,SIZE,MODEL 2>/dev/null)
 (( ${#RAW_DISKS[@]} )) || die "Tidak ada disk terdeteksi."
@@ -208,8 +215,11 @@ mount "$EFI" /mnt/boot || die "mount EFI gagal"
 [[ -r "$PKG_LIST" ]] || die "$PKG_LIST tidak ada"
 mapfile -t PKGS < <(grep -vE '^\s*(#|$)' "$PKG_LIST")
 log "pacstrap: ${PKGS[*]}"
+# Tanpa -K: pacstrap menyalin keyring host yang sudah terisi ke target.
+# -K bikin keyring kosong di target yang di pacman 7 kena
+# "error: keyring is not writable" di tengah transaksi.
 run_with_gauge 38 50 "Install paket base + desktop... (4/8) — bisa lama" \
-    pacstrap -K /mnt "${PKGS[@]}" || die "pacstrap gagal (cek $LOG)"
+    pacstrap /mnt "${PKGS[@]}" || die "pacstrap gagal (cek $LOG)"
 
 info "Buat fstab & salin dotfiles... (5/8)" 1
 genfstab -U /mnt >> /mnt/etc/fstab
