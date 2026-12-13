@@ -12,6 +12,9 @@ intel-ucode
 amd-ucode
 efibootmgr
 mkinitcpio
+# Hooks initramfs biar kernel nemuin media ISO (archisodevice/archisosearchuuid).
+# Tanpa ini boot nyangkut di /dev/gpt-auto-root -> emergency mode.
+mkinitcpio-archiso
 sudo
 networkmanager
 polkit
