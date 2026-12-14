@@ -257,8 +257,16 @@ EOF2
     cat >> /home/${USERNAME}/.config/fish/config.fish <<EOF2
 
 # Auto-start MangoWC di tty1 (dipasang mango-install)
+# Robust: siapkan XDG_RUNTIME_DIR, fallback pixman kalau nggak ada DRM
+# (VM tanpa 3D acceleration), dan log error biar nggak cuma layar hitam.
 if status is-interactive; and test (tty) = /dev/tty1
-    exec mango
+    if not set -q XDG_RUNTIME_DIR
+        set -gx XDG_RUNTIME_DIR /run/user/(id -u)
+    end
+    if not test -e /dev/dri/card0
+        set -gx WLR_RENDERER pixman
+    end
+    mango >/tmp/mango-session.log 2>&1
 end
 EOF2
     chown -R ${USERNAME}:${USERNAME} /home/${USERNAME}

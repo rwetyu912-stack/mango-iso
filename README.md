@@ -38,10 +38,26 @@ sudo ./build.sh
 
 ## Test di VM
 
+### VirtualBox
+
+- VM: **Type Linux / Arch Linux (64-bit)**, EFI **on**
+- Graphics: **VMSVGA + 3D Acceleration ON** (wajib — kalau nggak, nggak ada
+  `/dev/dri/card0` dan MangoWC nggak bisa start; installer sudah punya fallback
+  `WLR_RENDERER=pixman`, tapi 3D tetap disaranin)
+- RAM ≥ 3 GB, vCPU 2–4
+- Pasang sistem seperti biasa. Sebelum reboot **lepas ISO-nya**:
+  `Devices → Optical Drives → Remove disk from virtual drive`,
+  kalau nggak bakal boot ke live installer lagi.
+
+### QEMU (CLI, lebih ringan)
+
 ```bash
-qemu-system-x86_64 -enable-kvm -cpu host -m 4G \
-  -bios /usr/share/edk2/x64/OVMF_CODE.fd \
-  -drive file=~/out/archiso-mango/archlinux-mango-*.iso,media=cdrom,readonly=on
+qemu-system-x86_64 \
+  -enable-kvm -cpu host -m 3072 -smp 4 -machine q35 \
+  -drive if=pflash,format=raw,readonly=on,file=/usr/share/edk2/x64/OVMF_CODE.4m.fd \
+  -drive if=pflash,format=raw,file=$HOME/vm/OVMF_VARS.fd \
+  -cdrom $HOME/out/archiso-mango/archlinux-mango-*.iso \
+  -nic user,model=virtio-net-pci -display gtk
 ```
 
 ## Flash ke USB dengan `dd` (Linux)
