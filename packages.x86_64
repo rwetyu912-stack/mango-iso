@@ -8,6 +8,8 @@ linux
 linux-firmware-amdgpu
 linux-firmware-other
 linux-firmware-realtek
+# Intel WiFi (iwlwifi) — biar laptop Ryzen dapet network pas install.
+linux-firmware-intel
 intel-ucode
 amd-ucode
 efibootmgr

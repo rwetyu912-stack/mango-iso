@@ -62,6 +62,8 @@ pipewire-alsa
 pipewire-jack
 pipewire-pulse
 wireplumber
+# Sound Open Firmware — audio laptop Ryzen (Raven Ridge / Vega iGPU)
+sof-firmware
 libpulse
 gst-plugin-pipewire
 

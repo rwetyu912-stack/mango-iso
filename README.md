@@ -129,11 +129,15 @@ sudo mango-install
 
 Log instalasi: `/tmp/mango-install.log`.
 
-## Paket (dioptimalkan untuk mesin ini)
+## Paket ( AMD / Intel — generik)
 
-- GPU: **AMD Oland XT** → `mesa`, `vulkan-radeon`, `xf86-video-amdgpu`
-- CPU: **Xeon E3-1230 v2** → `intel-ucode`, `amd-ucode`
-- Tidak dipasang: driver Intel/Nouveau, SDDM/greetd, DMS/dux, GIMP,
+- GPU AMD (Oland, Vega iGPU, Radeon) → `mesa`, `vulkan-radeon`,
+  `xf86-video-amdgpu`, firmware `linux-firmware-amdgpu`
+- CPU AMD → `amd-ucode`; CPU Intel → `intel-ucode` (dua-duanya disertakan)
+- WiFi → `linux-firmware-realtek` + `linux-firmware-intel` di live ISO;
+  `linux-firmware` meta (semua firmware) di sistem hasil install
+- Audio laptop Ryzen (Raven Ridge) → `sof-firmware`
+- Tidak dipasang: driver Nvidia/Nouveau, SDDM/greetd, DMS/dux, GIMP,
   npm/python-pip, ufw, smartmontools, cups, playbook AUR berat
   (pcsx2, matugen, quickshell, dll. — pasang manual kalau mau)
 
@@ -147,7 +151,7 @@ utuh, beberapa paket sengaja **tidak masuk ISO** tapi tetap dipasang oleh
 - `librewolf`, `mpv`, `flatpak`, `imagemagick`, `zathura`, `xarchiver`,
   `gvfs`, `thunar-archive-plugin`
 - `linux-firmware` meta → diganti `linux-firmware-amdgpu`, `-other`,
-  `-realtek` saja
+  `-realtek`, `-intel` saja
 - `ttf-jetbrains-mono-nerd` (~232 MiB) → `ttf-hack-nerd` (~32 MiB)
 
 Jadi live ISO fokus ke installer + desktop ringan; aplikasi lengkapnya
